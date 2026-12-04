@@ -150,11 +150,17 @@ export const FILTER_STRATEGIES: {
     getZodSchema: z.object({ from: z.date(), to: z.date() }).required(),
     getDefaultVal(initialData) {
       const fallback = new Date();
-      const from = toValidDate(initialData?.[0]);
-      const to = toValidDate(initialData?.[1]);
+      const first = toValidDate(initialData?.[0]);
+      const second = toValidDate(initialData?.[1]);
+      // Some database drivers return the string "NULL" for an empty endpoint.
+      // If only one endpoint is valid, use it for both.
+      const from = first ?? second ?? fallback;
+      const to = second ?? first ?? fallback;
+      const [earliest, latest] =
+        from.getTime() <= to.getTime() ? [from, to] : [to, from];
       return {
-        from: from ?? fallback,
-        to: to ?? fallback,
+        from: earliest,
+        to: latest,
       };
     },
     getAllowNull: true,
