@@ -91,6 +91,13 @@ export type InferFilterTypes<
 /** Default value for select filter */
 export const SELECT_DEFAULT = "All";
 
+const toValidDate = (
+  value: string | Date | null | undefined,
+): Date | undefined => {
+  const date = value instanceof Date ? new Date(value) : new Date(value ?? NaN);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+};
+
 type FilterStrategy<T extends FiltersType["type"]> = {
   /** Zod type used for data validation when submitting data to be loaded */
   getZodSchema: T extends "select" | "search"
@@ -142,10 +149,12 @@ export const FILTER_STRATEGIES: {
   date: {
     getZodSchema: z.object({ from: z.date(), to: z.date() }).required(),
     getDefaultVal(initialData) {
-      const now = Date.now();
+      const fallback = new Date();
+      const from = toValidDate(initialData?.[0]);
+      const to = toValidDate(initialData?.[1]);
       return {
-        from: new Date(initialData[0] !== "NULL" ? initialData[0] : now),
-        to: new Date(initialData[1] !== "NULL" ? initialData[1] : now),
+        from: from ?? fallback,
+        to: to ?? fallback,
       };
     },
     getAllowNull: true,

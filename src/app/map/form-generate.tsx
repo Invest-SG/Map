@@ -483,28 +483,14 @@ export default function FormGenerate<
                           required
                           selected={field.value}
                           onSelect={(range) => {
-                            const current = field.value as {
-                              from: Date;
-                              to: Date;
-                            };
-                            if (!range) return;
-                            if (
-                              current.from.getTime() === current.to.getTime()
-                            ) {
-                              return field.onChange(range);
-                            }
-                            // Only to changes, set to as start date
-                            if (
-                              range.from?.getTime() === current.from.getTime()
-                            )
-                              return field.onChange({
-                                from: range.to,
-                                to: range.to,
-                              });
-                            // Otherwise
-                            return field.onChange({
+                            // DayPicker leaves `to` undefined after the first
+                            // click. Keep the form value valid until a second
+                            // date is selected so the display and submit path
+                            // never receive an incomplete range.
+                            if (!range?.from) return;
+                            field.onChange({
                               from: range.from,
-                              to: range.from,
+                              to: range.to ?? range.from,
                             });
                           }}
                           autoFocus

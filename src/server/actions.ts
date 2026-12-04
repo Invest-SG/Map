@@ -197,7 +197,10 @@ const retrieveGnss = (
       eastingUncertainty: gnssVectorInInvest.vectorEastingUnc,
       northingUncertainty: gnssVectorInInvest.vectorNorthingUnc,
       projected: sql<string>`ST_PROJECT(
-                              ST_POINT(${gnssStnInInvest.gnssLon}, ${gnssStnInInvest.gnssLat}), 
+                              ST_SetSRID(
+                                ST_POINT(${gnssStnInInvest.gnssLon}, ${gnssStnInInvest.gnssLat}),
+                                4326
+                              )::geography,
                               SQRT(POWER(${gnssVectorInInvest.vectorEasting},2) + POWER(${gnssVectorInInvest.vectorNorthing},2)) * 1000,
                               ATAN2(${gnssVectorInInvest.vectorEasting}, ${gnssVectorInInvest.vectorNorthing})
                             )::geometry`.as("projected"),
