@@ -94,6 +94,27 @@ export const SELECT_DEFAULT = "All";
 const toValidDate = (
   value: string | Date | null | undefined,
 ): Date | undefined => {
+  if (typeof value === "string") {
+    // PostgreSQL can include seconds in historical timezone offsets (for
+    // example, `+06:55:25`). JavaScript's Date parser only accepts offsets up
+    // to minutes, so parse that valid timestamptz form explicitly.
+    const postgresTimestamp = value.match(
+      /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2}(?:\.\d+)?)([+-])(\d{2}):(\d{2}):(\d{2})$/,
+    );
+    if (postgresTimestamp) {
+      const [, datePart, timePart, sign, hours, minutes, seconds] =
+        postgresTimestamp;
+      const localTimeAsUtc = new Date(`${datePart}T${timePart}Z`);
+      const offsetSeconds =
+        (Number(hours) * 60 * 60 + Number(minutes) * 60 + Number(seconds)) *
+        (sign === "+" ? 1 : -1);
+      const parsed = new Date(
+        localTimeAsUtc.getTime() - offsetSeconds * 1000,
+      );
+      return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+    }
+  }
+
   const date = value instanceof Date ? new Date(value) : new Date(value ?? NaN);
   return Number.isNaN(date.getTime()) ? undefined : date;
 };
